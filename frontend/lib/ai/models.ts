@@ -55,10 +55,10 @@ export const chatModels: ChatModel[] = [
     reasoningEffort: "low",
   },
   {
-    description: "Fast non-reasoning model with tool use",
+    description: "Non-reasoning model with tool use",
     gatewayOrder: ["xai"],
-    id: "xai/grok-4.1-fast-non-reasoning",
-    name: "Grok 4.1 Fast",
+    id: "spacexai/grok-4.20-non-reasoning",
+    name: "Grok 4.20 Non-Reasoning",
     provider: "xai",
   },
 ];

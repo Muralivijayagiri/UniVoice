@@ -20,6 +20,18 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  if (pathname === "/api/voice/webhook" || pathname === "/api/voice/webhook/") {
+    return NextResponse.next();
+  }
+
+  if (
+    pathname === "/api/campaigns" ||
+    pathname.startsWith("/api/campaigns/") ||
+    pathname.startsWith("/api/voice/")
+  ) {
+    return NextResponse.next();
+  }
+
   const token = await getToken({
     req: request,
     secret: process.env.AUTH_SECRET,

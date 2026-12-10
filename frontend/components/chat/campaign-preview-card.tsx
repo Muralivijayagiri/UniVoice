@@ -162,9 +162,15 @@ function PureCampaignPreviewCard({
   const [actionState, setActionState] = useState<ActionState>(
     campaign.status === "approved" ? "success" : "idle"
   );
+  const isPersistedCampaign = /^[0-9a-f-]{36}$/i.test(campaign.id);
+  const actionsAreReadonly = isReadonly || !isPersistedCampaign;
 
   const handleApprove = useCallback(async () => {
-    if (isReadonly || actionState === "loading" || status === "approved") {
+    if (
+      actionsAreReadonly ||
+      actionState === "loading" ||
+      status === "approved"
+    ) {
       return;
     }
 
@@ -174,50 +180,96 @@ function PureCampaignPreviewCard({
       if (onApprove) {
         await onApprove(campaign.id);
       } else {
-        await new Promise((resolve) => setTimeout(resolve, 1000));
+        const response = await fetch(
+          `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/campaigns/${campaign.id}`,
+          {
+            body: JSON.stringify({ action: "approve" }),
+            headers: { "Content-Type": "application/json" },
+            method: "PATCH",
+          }
+        );
+        const result = (await response.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        if (!response.ok) {
+          throw new Error(result?.error ?? "Campaign could not be approved.");
+        }
       }
 
       setStatus("approved");
       setActionState("success");
-      toast.success("Voice Campaign Authorized (Demo Mode)", {
-        description: `Verified ${campaign.targetCount} student targets in sandbox telephony queue.`,
+      toast.success("Campaign approved and queued", {
+        description: `${campaign.targetCount} verified recipient${campaign.targetCount === 1 ? "" : "s"} added to the durable dispatch queue.`,
       });
-    } catch {
+    } catch (error) {
       setActionState("error");
-      toast.error("Campaign authorization error");
+      toast.error("Campaign approval failed", {
+        description:
+          error instanceof Error ? error.message : "Try again later.",
+      });
     }
   }, [
+    actionsAreReadonly,
     actionState,
     campaign.id,
     campaign.targetCount,
-    isReadonly,
     onApprove,
     status,
   ]);
 
-  const handleCancelClick = useCallback(() => {
-    if (isReadonly || actionState === "loading") {
+  const handleCancelClick = useCallback(async () => {
+    if (actionsAreReadonly || actionState === "loading") {
       return;
     }
-    setStatus("cancelled");
-    setActionState("idle");
-    if (onCancel) {
-      onCancel(campaign.id);
-    }
-    toast("Campaign Cancelled", {
-      description:
-        "Outreach preview cancelled. No calls or voice records were queued.",
-    });
-  }, [actionState, campaign.id, isReadonly, onCancel]);
 
-  const handleReset = useCallback(() => {
-    setStatus("pending_review");
-    setActionState("idle");
-  }, []);
+    setActionState("loading");
+    try {
+      if (onCancel) {
+        onCancel(campaign.id);
+      } else {
+        const response = await fetch(
+          `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/campaigns/${campaign.id}`,
+          {
+            body: JSON.stringify({ action: "cancel" }),
+            headers: { "Content-Type": "application/json" },
+            method: "PATCH",
+          }
+        );
+        const result = (await response.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        if (!response.ok) {
+          throw new Error(result?.error ?? "Campaign could not be cancelled.");
+        }
+      }
+      setStatus("cancelled");
+      setActionState("idle");
+      toast("Campaign cancelled", {
+        description:
+          "The review draft and its pending queue entries were cancelled.",
+      });
+    } catch (error) {
+      setActionState("error");
+      toast.error("Campaign cancellation failed", {
+        description:
+          error instanceof Error ? error.message : "Try again later.",
+      });
+    }
+  }, [actionState, actionsAreReadonly, campaign.id, onCancel]);
 
   const isPending = status === "pending_review";
   const isApproved = status === "approved" || actionState === "success";
   const isCancelled = status === "cancelled";
+  const approvedDescription =
+    campaign.workflowState === "submission_unknown"
+      ? "Provider submission is unknown. Reconcile it before any manual redial."
+      : campaign.workflowState === "failed"
+        ? "The worker recorded a dispatch failure; no call outcome is inferred."
+        : campaign.workflowState === "dispatching"
+          ? "Dispatch is processing. Telephony outcome remains unknown."
+          : campaign.workflowState === "queued"
+            ? "Provider accepted the submissions. Telephony outcome remains unknown."
+            : "A durable dispatch job was queued. Provider status and call outcome are tracked separately.";
 
   const columns = getTableColumns(campaign.typeKey);
 
@@ -299,8 +351,8 @@ function PureCampaignPreviewCard({
         <div className="mt-3 flex items-center gap-2 rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-3 py-2 text-[11px] text-emerald-700 dark:text-emerald-300">
           <CheckCircle2 className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
           <span>
-            <span className="font-medium">Campaign approved & queued.</span>{" "}
-            Demo only — no calls will be placed.
+            <span className="font-medium">Campaign approved.</span>{" "}
+            {approvedDescription}
           </span>
         </div>
       ) : null}
@@ -311,18 +363,25 @@ function PureCampaignPreviewCard({
           <XCircle className="size-3.5 shrink-0" />
           <span>
             <span className="font-medium text-foreground">
-              Preview cancelled.
+              Campaign cancelled.
             </span>{" "}
-            No voice records were queued.
+            Its pending queue entries were removed.
           </span>
         </div>
       ) : null}
 
       {/* Footer: Disclaimer + Actions */}
-      {isReadonly ? null : (
+      {actionsAreReadonly ? (
+        !isReadonly && (
+          <div className="mt-3 border-t border-border/30 pt-3 text-[10px] text-muted-foreground">
+            This is a local preview. Configure PostgreSQL and authorized staff
+            access to save and approve campaigns.
+          </div>
+        )
+      ) : (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/30 pt-3">
           <span className="text-[10px] text-muted-foreground/60">
-            Demo only · No calls will be placed
+            Approval adds a durable job; the worker controls dispatch.
           </span>
 
           <div className="flex items-center gap-2">
@@ -353,33 +412,11 @@ function PureCampaignPreviewCard({
                   ) : (
                     <>
                       <PhoneCall className="size-3" />
-                      <span>Approve preview</span>
+                      <span>Approve &amp; queue</span>
                     </>
                   )}
                 </Button>
               </>
-            ) : null}
-
-            {isApproved ? (
-              <Button
-                className="h-7 rounded-lg text-[11px] text-muted-foreground hover:text-foreground cursor-pointer"
-                onClick={handleReset}
-                size="sm"
-                variant="outline"
-              >
-                Reset Demo
-              </Button>
-            ) : null}
-
-            {isCancelled ? (
-              <Button
-                className="h-7 rounded-lg text-[11px] text-muted-foreground hover:text-foreground cursor-pointer"
-                onClick={handleReset}
-                size="sm"
-                variant="outline"
-              >
-                Resume Review
-              </Button>
             ) : null}
           </div>
         </div>

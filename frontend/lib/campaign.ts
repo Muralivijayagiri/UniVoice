@@ -43,6 +43,7 @@ export type CampaignPreviewData = {
     | "hostel"
     | "class_teacher"
     | "admissions";
+  workflowState?: string;
 };
 
 export const MOCK_CAMPAIGNS: Record<

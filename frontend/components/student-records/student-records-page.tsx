@@ -13,7 +13,11 @@ import { useActiveChat } from "@/hooks/use-active-chat";
 import { useRole } from "@/hooks/use-role";
 import { generateCampaignDraft } from "@/lib/student-records/campaign-handoff";
 import { fetchStudentRecordsByRole } from "@/lib/student-records/supabase-queries";
-import { isSupabaseConfigured, isSupabaseRlsResolved } from "@/lib/supabase";
+import {
+  isLocalSupabaseDevelopment,
+  isSupabaseConfigured,
+  isSupabaseRlsResolved,
+} from "@/lib/supabase";
 import { STUDENT_RECORDS_PAGE_SIZE } from "@/modules/students/configurations";
 import { getDemoRecordsByRole } from "@/modules/students/data/demo-records";
 import {
@@ -74,11 +78,13 @@ export function StudentRecordsPage() {
     // Live scholarship, admissions, and library tables are not queried until
     // Supabase RLS is verified; use local demo datasets so unsecured rows are
     // not exposed.
+    const useLocalServerRecords = isLocalSupabaseDevelopment();
     const mustUseDemoProtectedData =
       (selectedRole.id === "scholarship" ||
         selectedRole.id === "admissions" ||
         selectedRole.id === "library") &&
-      !isSupabaseRlsResolved();
+      !isSupabaseRlsResolved() &&
+      !useLocalServerRecords;
 
     if (!isSupabaseConfigured() || mustUseDemoProtectedData) {
       // Use synthetic fallback if credentials are placeholder or RLS is unresolved
@@ -88,7 +94,18 @@ export function StudentRecordsPage() {
     }
 
     try {
-      const result = await fetchStudentRecordsByRole(selectedRole.id);
+      const result = useLocalServerRecords
+        ? await fetch(
+            `/api/student-records?role=${encodeURIComponent(selectedRole.id)}`,
+            { cache: "no-store" }
+          ).then(async (response) => {
+            const body = await response.json();
+            if (!response.ok) {
+              throw new Error(body.error ?? "Failed to load student records.");
+            }
+            return body;
+          })
+        : await fetchStudentRecordsByRole(selectedRole.id);
       if (result.error === null) {
         const records = result.data ?? [];
 

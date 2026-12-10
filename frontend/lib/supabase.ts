@@ -37,6 +37,22 @@ export function isSupabaseRlsResolved(): boolean {
   return process.env.NEXT_PUBLIC_SUPABASE_RLS_RESOLVED === "true";
 }
 
+/** True only for the local Supabase stack used during local development. */
+export function isLocalSupabaseDevelopment(): boolean {
+  if (process.env.NODE_ENV !== "development") {
+    return false;
+  }
+
+  try {
+    const url = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "");
+    return (
+      ["127.0.0.1", "localhost"].includes(url.hostname) && url.port === "54321"
+    );
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Returns a singleton instance of the Supabase client initialized with anon credentials.
  * Throws a descriptive error if required environment variables are not found.

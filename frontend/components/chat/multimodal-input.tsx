@@ -213,7 +213,8 @@ function PureMultimodalInput({
         | "admissions";
       title: string;
     }) => {
-      const campaign = target.customCampaign ?? getMockCampaign(target.key);
+      const fallbackCampaign =
+        target.customCampaign ?? getMockCampaign(target.key);
       const userText = target.title;
       const userMsgId = generateUUID();
       const assistantMsgId = generateUUID();
@@ -242,8 +243,11 @@ function PureMultimodalInput({
 
       setMessages((prev) => [...prev, userMsg, loadingMsgStep1]);
 
-      // Step 2: "Querying sample student records..." (65%) after 500ms
-      setTimeout(() => {
+      const updateStep = (step: {
+        progressPercent: number;
+        subtitle: string;
+        title: string;
+      }) => {
         setMessages((prev) =>
           prev.map((m) =>
             m.id === assistantMsgId
@@ -251,12 +255,7 @@ function PureMultimodalInput({
                   ...m,
                   parts: [
                     {
-                      step: {
-                        progressPercent: 65,
-                        subtitle:
-                          "Querying sample student records from connected registries...",
-                        title: "Querying sample student records...",
-                      },
+                      step,
                       type: "campaign-loading",
                     } as unknown as ChatMessage["parts"][number],
                   ],
@@ -264,34 +263,9 @@ function PureMultimodalInput({
               : m
           )
         );
-      }, 550);
+      };
 
-      // Step 3: "Preparing campaign preview..." (90%) after 1100ms
-      setTimeout(() => {
-        setMessages((prev) =>
-          prev.map((m) =>
-            m.id === assistantMsgId
-              ? {
-                  ...m,
-                  parts: [
-                    {
-                      step: {
-                        progressPercent: 90,
-                        subtitle:
-                          "Structuring draft review and compiling Human-in-the-Loop metrics...",
-                        title: "Preparing campaign preview...",
-                      },
-                      type: "campaign-loading",
-                    } as unknown as ChatMessage["parts"][number],
-                  ],
-                }
-              : m
-          )
-        );
-      }, 1100);
-
-      // Step 4: Display the full campaign-specific preview after ~1.6s
-      setTimeout(() => {
+      const finishWithPreview = (campaign: CampaignPreviewData) => {
         setMessages((prev) =>
           prev.map((m) =>
             m.id === assistantMsgId
@@ -307,9 +281,85 @@ function PureMultimodalInput({
               : m
           )
         );
-      }, 1650);
+      };
+
+      const prepareCampaign = async () => {
+        await new Promise((resolve) => setTimeout(resolve, 350));
+        updateStep({
+          progressPercent: 55,
+          subtitle: "Resolving recipients against the server-side registry...",
+          title: "Verifying selected records...",
+        });
+        await new Promise((resolve) => setTimeout(resolve, 350));
+        updateStep({
+          progressPercent: 85,
+          subtitle: "Saving an encrypted campaign review snapshot...",
+          title: "Preparing campaign preview...",
+        });
+
+        const payload = target.customCampaign
+          ? {
+              audienceDescription: target.customCampaign.selectionCriteria,
+              chatId,
+              kind: "student-records",
+              recipients: target.customCampaign.students.map((student) => ({
+                admissionStatus: student.admissionStatus,
+                attendancePercentage: student.attendancePercentage,
+                balance: student.balance,
+                idNumber: student.idNumber,
+                missingDocs: student.missingDocs,
+                name: student.name,
+                overdueItem: student.overdueItem,
+                phone: student.phone,
+                program: student.program,
+              })),
+              roleId: target.customCampaign.roleId,
+            }
+          : {
+              chatId,
+              kind: "template",
+              templateKey: target.key ?? "tuition",
+            };
+
+        try {
+          const response = await fetch(
+            `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/campaigns`,
+            {
+              body: JSON.stringify(payload),
+              headers: { "Content-Type": "application/json" },
+              method: "POST",
+            }
+          );
+          const result = (await response.json().catch(() => null)) as {
+            campaign?: { preview?: CampaignPreviewData };
+            error?: string;
+          } | null;
+
+          if (!response.ok || !result?.campaign?.preview) {
+            throw new Error(
+              result?.error ?? "Campaign persistence is not configured."
+            );
+          }
+          finishWithPreview(result.campaign.preview);
+        } catch (error) {
+          toast.error("Campaign remains a local preview", {
+            description:
+              error instanceof Error
+                ? error.message
+                : "Configure campaign persistence and staff access to save it.",
+          });
+          finishWithPreview(fallbackCampaign);
+        }
+      };
+      prepareCampaign().catch((error: unknown) => {
+        toast.error("Campaign preview failed", {
+          description:
+            error instanceof Error ? error.message : "Try again later.",
+        });
+        finishWithPreview(fallbackCampaign);
+      });
     },
-    [setMessages]
+    [chatId, setMessages]
   );
 
   const handleDemoCampaign = useCallback(
@@ -665,7 +715,9 @@ function PureMultimodalInput({
   );
 
   return (
-    <div className={cn("relative flex min-h-0 w-full flex-col gap-4", className)}>
+    <div
+      className={cn("relative flex min-h-0 w-full flex-col gap-4", className)}
+    >
       {editingMessage && onCancelEdit ? (
         <div className="flex items-center gap-2 text-[12px] text-muted-foreground">
           <span>Editing message</span>
@@ -868,7 +920,7 @@ function ModelSelectorOption({
   selectedModelId: string;
   setOpen: Dispatch<SetStateAction<boolean>>;
 }) {
-  const [logoProvider] = model.id.split("/");
+  const logoProvider = model.provider;
   const maybeWithTooltip = (icon: ReactNode, label: string) => {
     if (!curated) {
       return icon;
@@ -978,7 +1030,7 @@ function PureModelSelectorCompact({
     activeModels.find((m: ChatModel) => m.id === selectedModelId) ??
     activeModels.find((m: ChatModel) => m.id === DEFAULT_CHAT_MODEL) ??
     activeModels[0];
-  const [provider] = selectedModel.id.split("/");
+  const { provider } = selectedModel;
 
   return (
     <ModelSelector onOpenChange={setOpen} open={open}>

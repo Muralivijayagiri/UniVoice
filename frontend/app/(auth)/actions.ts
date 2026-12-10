@@ -25,11 +25,18 @@ export const login = async (
       password: formData.get("password"),
     });
 
-    await signIn("credentials", {
+    const signInResult = await signIn("credentials", {
       email: validatedData.email,
       password: validatedData.password,
       redirect: false,
     });
+
+    if (
+      typeof signInResult === "string" &&
+      new URL(signInResult, "http://localhost").searchParams.has("error")
+    ) {
+      return { status: "failed" };
+    }
 
     return { status: "success" };
   } catch (error) {

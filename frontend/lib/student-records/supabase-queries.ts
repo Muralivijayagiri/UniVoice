@@ -24,20 +24,20 @@ export interface QueryResult<T> {
 }
 
 interface RawDepartment {
-  dept_id?: string;
+  dept_code?: string;
   dept_name?: string;
 }
 
 interface RawBranch {
-  branch_id?: string;
+  branch_code?: string;
   branch_name?: string;
   departments?: RawDepartment | RawDepartment[] | null;
-  dept_id?: string;
+  dept_code?: string;
 }
 
 interface RawStudent {
   attendance_percentage?: number | string | null;
-  branch_id?: string;
+  branch_code?: string;
   branches?: RawBranch | RawBranch[] | null;
   current_semester?: number | string;
   first_name?: string;
@@ -136,13 +136,13 @@ export async function fetchFinanceRecords(): Promise<
     const supabase = getSupabaseClient();
     const { data, error } = await supabase.from("student_fees").select(`
         academic_year,
-        amount_due,
+        balance_due,
         fee_type,
         roll_number,
         semester,
         status,
         students (
-          branch_id,
+          branch_code,
           current_semester,
           first_name,
           last_name,
@@ -150,11 +150,11 @@ export async function fetchFinanceRecords(): Promise<
           roll_number,
           section,
           branches (
-            branch_id,
+            branch_code,
             branch_name,
-            dept_id,
+            dept_code,
             departments (
-              dept_id,
+              dept_code,
               dept_name
             )
           )
@@ -184,11 +184,11 @@ export async function fetchFinanceRecords(): Promise<
 
       return {
         academic_year: row.academic_year ?? undefined,
-        amount_due: row.amount_due ?? 0,
-        branch_id: student?.branch_id ?? branch?.branch_id ?? "",
+        amount_due: row.balance_due ?? 0,
+        branch_id: student?.branch_code ?? branch?.branch_code ?? "",
         branch_name: branch?.branch_name,
         current_semester: student?.current_semester,
-        dept_id: branch?.dept_id ?? dept?.dept_id,
+        dept_id: branch?.dept_code ?? dept?.dept_code,
         fee_type: row.fee_type ?? "Tuition",
         first_name: student?.first_name ?? "",
         last_name: student?.last_name ?? "",
@@ -278,7 +278,7 @@ export async function fetchAdmissionsRecords(): Promise<
     const { data, error } = await supabase.from("college_admissions").select(`
         allotted_roll_number,
         application_number,
-        branch_id,
+        branch_code,
         entrance_rank,
         first_name,
         last_name,
@@ -287,11 +287,11 @@ export async function fetchAdmissionsRecords(): Promise<
         quota_type,
         status,
         branches (
-          branch_id,
+          branch_code,
           branch_name,
-          dept_id,
+          dept_code,
           departments (
-            dept_id,
+            dept_code,
             dept_name
           )
         )
@@ -321,9 +321,9 @@ export async function fetchAdmissionsRecords(): Promise<
       records.push({
         allotted_roll_number: row.allotted_roll_number,
         application_number: applicationNumber,
-        branch_id: row.branch_id ?? branch?.branch_id ?? "",
+        branch_id: row.branch_code ?? branch?.branch_code ?? "",
         branch_name: branch?.branch_name,
-        dept_id: branch?.dept_id,
+        dept_id: branch?.dept_code,
         entrance_rank: row.entrance_rank ?? "—",
         first_name: row.first_name ?? "",
         last_name: row.last_name ?? "",
@@ -375,7 +375,7 @@ export async function fetchScholarshipRecords(): Promise<
     const [studentsResult, applicationsResult] = await Promise.all([
       supabase.from("students").select(`
         attendance_percentage,
-        branch_id,
+        branch_code,
         current_semester,
         first_name,
         last_name,
@@ -383,9 +383,9 @@ export async function fetchScholarshipRecords(): Promise<
         roll_number,
         section,
         branches (
-          branch_id,
+          branch_code,
           branch_name,
-          dept_id
+          dept_code
         )
       `),
       supabase.from("scholarship_applications").select(`
@@ -449,10 +449,10 @@ export async function fetchScholarshipRecords(): Promise<
         academic_year: application?.academic_year ?? undefined,
         application_type: application?.application_type ?? undefined,
         attendance_percentage: student.attendance_percentage ?? undefined,
-        branch_id: student.branch_id ?? branch?.branch_id ?? "",
+        branch_id: student.branch_code ?? branch?.branch_code ?? "",
         branch_name: branch?.branch_name,
         current_semester: student.current_semester,
-        dept_id: branch?.dept_id,
+        dept_id: branch?.dept_code,
         first_name: student.first_name ?? "",
         last_name: student.last_name ?? "",
         missing_documents: application?.missing_documents ?? null,
@@ -535,7 +535,7 @@ export async function fetchLibraryRecords(): Promise<
         transaction_id
       `),
       supabase.from("students").select(`
-        branch_id,
+        branch_code,
         current_semester,
         first_name,
         last_name,
@@ -543,11 +543,11 @@ export async function fetchLibraryRecords(): Promise<
         roll_number,
         section,
         branches (
-          branch_id,
+          branch_code,
           branch_name,
-          dept_id,
+          dept_code,
           departments (
-            dept_id,
+            dept_code,
             dept_name
           )
         )
@@ -610,10 +610,10 @@ export async function fetchLibraryRecords(): Promise<
 
       records.push({
         book_title: row.book_title ?? "—",
-        branch_id: student?.branch_id ?? branch?.branch_id ?? "",
+        branch_id: student?.branch_code ?? branch?.branch_code ?? "",
         branch_name: branch?.branch_name,
         current_semester: student?.current_semester,
-        dept_id: branch?.dept_id ?? dept?.dept_id,
+        dept_id: branch?.dept_code ?? dept?.dept_code,
         due_date: row.due_date ?? "",
         first_name: student?.first_name ?? "",
         issue_date: row.issue_date ?? "",
@@ -668,7 +668,7 @@ export async function fetchClassTeacherRecords(): Promise<
         is_present,
         roll_number,
         students (
-          branch_id,
+          branch_code,
           current_semester,
           first_name,
           last_name,
@@ -676,11 +676,11 @@ export async function fetchClassTeacherRecords(): Promise<
           roll_number,
           section,
           branches (
-            branch_id,
+            branch_code,
             branch_name,
-            dept_id,
+            dept_code,
             departments (
-              dept_id,
+              dept_code,
               dept_name
             )
           )
@@ -703,10 +703,10 @@ export async function fetchClassTeacherRecords(): Promise<
         attendance_date: row.attendance_date ?? "",
         attendance_id: row.attendance_id ?? undefined,
         attendance_percentage: row.attendance_percentage ?? undefined,
-        branch_id: student?.branch_id ?? branch?.branch_id ?? "",
+        branch_id: student?.branch_code ?? branch?.branch_code ?? "",
         branch_name: branch?.branch_name,
         current_semester: student?.current_semester,
-        dept_id: branch?.dept_id ?? dept?.dept_id,
+        dept_id: branch?.dept_code ?? dept?.dept_code,
         first_name: student?.first_name ?? "",
         is_present: isPresent,
         last_name: student?.last_name ?? "",
@@ -752,7 +752,7 @@ export async function fetchStudentDirectoryRecords(): Promise<
     const supabase = getSupabaseClient();
     const { data, error } = await supabase.from("students").select(`
         attendance_percentage,
-        branch_id,
+        branch_code,
         current_semester,
         first_name,
         last_name,
@@ -760,9 +760,9 @@ export async function fetchStudentDirectoryRecords(): Promise<
         roll_number,
         section,
         branches (
-          branch_id,
+          branch_code,
           branch_name,
-          dept_id
+          dept_code
         )
       `);
 
@@ -789,10 +789,10 @@ export async function fetchStudentDirectoryRecords(): Promise<
           row.attendance_percentage !== undefined
             ? Number(row.attendance_percentage)
             : undefined,
-        branch_id: row.branch_id ?? branch?.branch_id ?? "",
+        branch_id: row.branch_code ?? branch?.branch_code ?? "",
         branch_name: branch?.branch_name,
         current_semester: row.current_semester,
-        dept_id: branch?.dept_id,
+        dept_id: branch?.dept_code,
         first_name: row.first_name ?? "",
         last_name: row.last_name ?? "",
         phone_number: row.phone_number ?? "",

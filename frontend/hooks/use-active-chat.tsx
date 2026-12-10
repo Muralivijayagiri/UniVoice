@@ -181,6 +181,7 @@ export function ActiveChatProvider({ children }: { children: ReactNode }) {
   }, [status, setWaitingStatus]);
 
   const loadedChatIds = useRef(new Set<string>());
+  const loadedCampaignChats = useRef(new Set<string>());
 
   if (isNewChat && !loadedChatIds.current.has(newChatIdRef.current)) {
     loadedChatIds.current.add(newChatIdRef.current);
@@ -195,6 +196,74 @@ export function ActiveChatProvider({ children }: { children: ReactNode }) {
       setMessages(chatData.messages);
     }
   }, [chatId, chatData?.messages, setMessages]);
+
+  useEffect(() => {
+    if (isNewChat || isLoading || loadedCampaignChats.current.has(chatId)) {
+      return;
+    }
+    loadedCampaignChats.current.add(chatId);
+    let isCurrent = true;
+
+    fetch(
+      `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/campaigns?chatId=${encodeURIComponent(chatId)}`,
+      { cache: "no-store" }
+    )
+      .then(async (response) => {
+        if (!response.ok) {
+          return null;
+        }
+        return (await response.json()) as {
+          campaigns?: Array<{
+            createdAt: string;
+            id: string;
+            preview: import("@/lib/campaign").CampaignPreviewData;
+          }>;
+        };
+      })
+      .then((result) => {
+        const campaigns = result?.campaigns;
+        if (!isCurrent || !campaigns?.length) {
+          return;
+        }
+
+        setMessages((previousMessages) => {
+          const existingCampaignIds = new Set(
+            previousMessages.flatMap((message) =>
+              message.parts.flatMap((part) => {
+                const campaignPart = part as {
+                  data?: { id?: string };
+                  type?: string;
+                };
+                return campaignPart.type === "campaign-preview" &&
+                  campaignPart.data?.id
+                  ? [campaignPart.data.id]
+                  : [];
+              })
+            )
+          );
+          const restored = campaigns
+            .filter((campaign) => !existingCampaignIds.has(campaign.id))
+            .map(
+              (campaign): ChatMessage => ({
+                id: `voice-campaign-${campaign.id}`,
+                parts: [
+                  {
+                    data: campaign.preview,
+                    type: "campaign-preview",
+                  } as unknown as ChatMessage["parts"][number],
+                ],
+                role: "assistant",
+              })
+            );
+          return [...previousMessages, ...restored];
+        });
+      })
+      .catch(() => undefined);
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [chatId, isLoading, isNewChat, setMessages]);
 
   const prevChatIdRef = useRef(chatId);
   useEffect(() => {
