@@ -3,8 +3,6 @@ import { getSupabaseClient } from "@/lib/supabase";
 import type {
   AdmissionStatus,
   AdmissionsRecord,
-  AttendanceStatus,
-  ClassTeacherStudentRecord,
   FinanceFeeStatus,
   FinanceStudentRecord,
   LibraryStudentRecord,
@@ -652,87 +650,13 @@ export async function fetchLibraryRecords(): Promise<
 }
 
 /**
- * Fetch Attendance records for Class Teacher role.
- * Queries attendance joined with students, branches, and departments.
- * Handles missing database table or RLS restrictions cleanly.
+ * Fetch Class Teacher records from the student directory, including each
+ * student's aggregate attendance percentage.
  */
 export async function fetchClassTeacherRecords(): Promise<
-  QueryResult<ClassTeacherStudentRecord>
+  QueryResult<StudentDirectoryRecord>
 > {
-  try {
-    const supabase = getSupabaseClient();
-    const { data, error } = await supabase.from("attendance").select(`
-        attendance_date,
-        attendance_id,
-        attendance_percentage,
-        is_present,
-        roll_number,
-        students (
-          branch_code,
-          current_semester,
-          first_name,
-          last_name,
-          phone_number,
-          roll_number,
-          section,
-          branches (
-            branch_code,
-            branch_name,
-            dept_code,
-            departments (
-              dept_code,
-              dept_name
-            )
-          )
-        )
-      `);
-
-    if (error !== null && error !== undefined) {
-      return { data: null, error: new Error(error.message) };
-    }
-
-    const records: ClassTeacherStudentRecord[] = (data ?? []).map((row) => {
-      const student = extractRelation<RawStudent>(row.students);
-      const branch = extractRelation<RawBranch>(student?.branches);
-      const dept = extractRelation<RawDepartment>(branch?.departments);
-
-      const isPresent = Boolean(row.is_present);
-      const status: AttendanceStatus = isPresent ? "Present" : "Absent";
-
-      return {
-        attendance_date: row.attendance_date ?? "",
-        attendance_id: row.attendance_id ?? undefined,
-        attendance_percentage: row.attendance_percentage ?? undefined,
-        branch_id: student?.branch_code ?? branch?.branch_code ?? "",
-        branch_name: branch?.branch_name,
-        current_semester: student?.current_semester,
-        dept_id: branch?.dept_code ?? dept?.dept_code,
-        first_name: student?.first_name ?? "",
-        is_present: isPresent,
-        last_name: student?.last_name ?? "",
-        phone_number: student?.phone_number ?? "",
-        roll_number: row.roll_number ?? student?.roll_number ?? "",
-        section:
-          student?.section !== undefined && student?.section !== null
-            ? String(student.section)
-            : undefined,
-        semester: student?.current_semester ?? "",
-        status,
-      };
-    });
-
-    return { data: records, error: null };
-  } catch (err) {
-    return {
-      data: null,
-      error:
-        err instanceof Error
-          ? err
-          : new Error(
-              "An unexpected error occurred while fetching attendance records."
-            ),
-    };
-  }
+  return fetchStudentDirectoryRecords();
 }
 
 /**

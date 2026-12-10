@@ -226,39 +226,6 @@ export async function fetchLocalStudentRecords(
       }));
     }
 
-    if (role === "class_teacher") {
-      const rows = await db`
-        SELECT a.attendance_date::text AS attendance_date,
-          a.attendance_id, a.attendance_percentage, a.is_present, a.roll_number,
-          s.branch_code, s.current_semester, s.first_name, s.last_name,
-          s.phone_number, s.section, b.branch_name, b.dept_code
-        FROM public.attendance a
-        JOIN public.students s ON s.roll_number = a.roll_number
-        LEFT JOIN public.branches b ON b.branch_code = s.branch_code
-        ORDER BY a.attendance_date DESC, a.attendance_id
-      `;
-      return rows.map((row) => {
-        const isPresent = Boolean(row.is_present);
-        return {
-          attendance_date: row.attendance_date ?? "",
-          attendance_id: row.attendance_id,
-          attendance_percentage: row.attendance_percentage ?? undefined,
-          branch_id: row.branch_code ?? "",
-          branch_name: row.branch_name ?? undefined,
-          current_semester: row.current_semester ?? undefined,
-          dept_id: row.dept_code ?? undefined,
-          first_name: row.first_name ?? "",
-          is_present: isPresent,
-          last_name: row.last_name ?? "",
-          phone_number: row.phone_number ?? "",
-          roll_number: row.roll_number ?? "",
-          section: row.section === null ? undefined : String(row.section),
-          semester: row.current_semester ?? "",
-          status: isPresent ? "Present" : "Absent",
-        };
-      });
-    }
-
     const rows = await db`
       SELECT s.attendance_percentage, s.branch_code, s.current_semester,
         s.first_name, s.last_name, s.phone_number, s.roll_number, s.section,

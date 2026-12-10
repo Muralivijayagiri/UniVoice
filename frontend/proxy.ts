@@ -39,18 +39,18 @@ export async function proxy(request: NextRequest) {
   });
 
   const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-
-  if (!token) {
-    const redirectUrl = encodeURIComponent(new URL(request.url).pathname);
-
-    return NextResponse.redirect(
-      new URL(`${base}/api/auth/guest?redirectUrl=${redirectUrl}`, request.url)
-    );
-  }
-
+  const isAuthPage = ["/login", "/register"].includes(pathname);
   const isGuest = guestRegex.test(token?.email ?? "");
 
-  if (token && !isGuest && ["/login", "/register"].includes(pathname)) {
+  if (!token || isGuest) {
+    if (isAuthPage) {
+      return NextResponse.next();
+    }
+
+    return NextResponse.redirect(new URL(`${base}/login`, request.url));
+  }
+
+  if (isAuthPage) {
     return NextResponse.redirect(new URL(`${base}/`, request.url));
   }
 
