@@ -20,7 +20,7 @@ import {
   getCapabilities,
   getModelAvailability,
 } from "@/lib/ai/models";
-import { type RequestHints, systemPrompt } from "@/lib/ai/prompts";
+import { regularPrompt, type RequestHints, systemPrompt } from "@/lib/ai/prompts";
 import { getLanguageModel } from "@/lib/ai/providers";
 import { createDocument } from "@/lib/ai/tools/create-document";
 import { editDocument } from "@/lib/ai/tools/edit-document";
@@ -78,8 +78,14 @@ export async function POST(request: Request) {
   }
 
   try {
-    const { id, message, messages, selectedChatModel, selectedVisibilityType } =
-      requestBody;
+    const {
+      demoCampaignResults,
+      id,
+      message,
+      messages,
+      selectedChatModel,
+      selectedVisibilityType,
+    } = requestBody;
 
     const [botIdResult, session] = await Promise.all([
       checkBotId().catch(() => null),
@@ -92,6 +98,16 @@ export async function POST(request: Request) {
 
     if (!session?.user) {
       return new ChatbotError("unauthorized:chat").toResponse();
+    }
+
+    if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
+      return Response.json(
+        {
+          error:
+            "Gemini is not configured. Add GOOGLE_GENERATIVE_AI_API_KEY to .env.development.local and restart the development server.",
+        },
+        { status: 503 }
+      );
     }
 
     const chatModel = allowedModelIds.has(selectedChatModel)
@@ -200,7 +216,15 @@ export async function POST(request: Request) {
     const isReasoningModel = capabilities?.reasoning === true;
     const supportsTools = capabilities?.tools === true;
 
-    const modelMessages = await convertToModelMessages(uiMessages);
+    const hasDemoResultsQuery = Boolean(
+      demoCampaignResults && message?.role === "user"
+    );
+    const modelMessages = await convertToModelMessages(
+      hasDemoResultsQuery ? [message as ChatMessage] : uiMessages
+    );
+    const campaignResultsInstructions = hasDemoResultsQuery
+      ? `\n\nAnswer this follow-up using only the completed mock campaign results below. The results are synthetic and do not describe actual calls or actual student statements. Do not use earlier chat history, student records, names, IDs, phone numbers, or outside assumptions. Describe quotes as synthetic examples. If asked who specifically said something, explain that the demo results are anonymized aggregates and cannot identify a student.\n\nMock campaign results: ${JSON.stringify(demoCampaignResults)}`
+      : "";
 
     const stream = createUIMessageStream({
       execute: async ({ writer: dataStream }) => {
@@ -268,7 +292,7 @@ export async function POST(request: Request) {
 
         const result = streamText({
           activeTools:
-            isReasoningModel && !supportsTools
+            hasDemoResultsQuery || (isReasoningModel && !supportsTools)
               ? []
               : [
                   "getWeather",
@@ -277,7 +301,9 @@ export async function POST(request: Request) {
                   "updateDocument",
                   "requestSuggestions",
                 ],
-          instructions: systemPrompt({ requestHints, supportsTools }),
+          instructions: hasDemoResultsQuery
+            ? `${regularPrompt}${campaignResultsInstructions}`
+            : systemPrompt({ requestHints, supportsTools }),
           messages: modelMessages,
           model: getLanguageModel(chatModel),
           onAbort() {
@@ -295,6 +321,9 @@ export async function POST(request: Request) {
             stopWaitingStatus();
           },
           providerOptions: {
+            google: {
+              thinkingConfig: { thinkingLevel: "minimal" },
+            },
             ...(modelConfig?.gatewayOrder && {
               gateway: { order: modelConfig.gatewayOrder },
             }),

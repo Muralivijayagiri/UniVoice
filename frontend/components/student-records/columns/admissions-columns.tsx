@@ -118,7 +118,7 @@ export const admissionsColumns: ColumnDef<
   },
   // 3. Branch
   {
-    accessorFn: (row) => row.branch_name ?? row.branch_id ?? "—",
+    accessorFn: (row) => row.branch_id ?? "—",
     cell: ({ getValue }) => (
       <span className="text-foreground/90">{String(getValue())}</span>
     ),

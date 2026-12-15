@@ -135,13 +135,13 @@ export const libraryColumns: LibraryColumnDef[] = [
         {String(getValue() ?? "—")}
       </span>
     ),
-    header: "MGIT Roll Number",
+    header: "Roll Number",
     id: "roll_number",
     size: 104,
   },
   // 3. Branch — truncated with a native tooltip to keep the table compact
   {
-    accessorFn: (row) => row.branch_name ?? row.branch_id ?? "—",
+    accessorFn: (row) => row.branch_id ?? "—",
     cell: ({ getValue }) => {
       const branch = String(getValue() ?? "—");
       return (
@@ -165,7 +165,7 @@ export const libraryColumns: LibraryColumnDef[] = [
         </span>
       );
     },
-    header: "Current Semester",
+    header: "Semester",
     id: "current_semester",
     size: 80,
   },

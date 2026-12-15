@@ -13,10 +13,10 @@ function createLocalConnection() {
   const url = new URL(connectionString);
   if (
     !["127.0.0.1", "localhost"].includes(url.hostname) ||
-    url.port !== "54322"
+    url.port !== "5432"
   ) {
     throw new Error(
-      "Student records can only be read from local Supabase in development."
+      "Student records can only be read from native local PostgreSQL in development."
     );
   }
 

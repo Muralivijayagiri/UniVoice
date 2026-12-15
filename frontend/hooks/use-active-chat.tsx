@@ -22,6 +22,7 @@ import { getChatHistoryPaginationKey } from "@/components/chat/sidebar-history";
 import { toast } from "@/components/chat/toast";
 import { useAutoResume } from "@/hooks/use-auto-resume";
 import { DEFAULT_CHAT_MODEL } from "@/lib/ai/models";
+import type { DemoCampaignResults } from "@/lib/campaign-demo-results";
 import type { Vote } from "@/lib/db/schema";
 import { ChatbotError } from "@/lib/errors";
 import type { ChatMessage, VisibilityType } from "@/lib/types";
@@ -46,6 +47,7 @@ type ActiveChatContextValue = {
   setCurrentModelId: (id: string) => void;
   showCreditCardAlert: boolean;
   setShowCreditCardAlert: Dispatch<SetStateAction<boolean>>;
+  setDemoCampaignResults: Dispatch<SetStateAction<DemoCampaignResults | null>>;
 };
 
 const ActiveChatContext = createContext<ActiveChatContextValue | null>(null);
@@ -80,6 +82,16 @@ export function ActiveChatProvider({ children }: { children: ReactNode }) {
 
   const [input, setInput] = useState("");
   const [showCreditCardAlert, setShowCreditCardAlert] = useState(false);
+  const [demoCampaignResults, setDemoCampaignResults] = useState<DemoCampaignResults | null>(null);
+  const demoCampaignResultsRef = useRef<DemoCampaignResults | null>(demoCampaignResults);
+
+  useEffect(() => {
+    demoCampaignResultsRef.current = demoCampaignResults;
+  }, [demoCampaignResults]);
+
+  useEffect(() => {
+    setDemoCampaignResults(null);
+  }, [chatId]);
 
   const { data: chatData, isLoading } = useSWR(
     isNewChat
@@ -167,6 +179,9 @@ export function ActiveChatProvider({ children }: { children: ReactNode }) {
               : { message: lastMessage }),
             selectedChatModel: currentModelIdRef.current,
             selectedVisibilityType: visibility,
+            ...(demoCampaignResultsRef.current
+              ? { demoCampaignResults: demoCampaignResultsRef.current }
+              : {}),
             ...request.body,
           },
         };
@@ -333,6 +348,7 @@ export function ActiveChatProvider({ children }: { children: ReactNode }) {
       messages,
       regenerate,
       sendMessage,
+      setDemoCampaignResults,
       setCurrentModelId,
       setInput,
       setMessages,
@@ -348,6 +364,7 @@ export function ActiveChatProvider({ children }: { children: ReactNode }) {
       messages,
       setMessages,
       sendMessage,
+      setDemoCampaignResults,
       status,
       stop,
       regenerate,

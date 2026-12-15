@@ -9,6 +9,7 @@ import { ChatShell } from "@/components/chat/shell";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { ActiveChatProvider } from "@/hooks/use-active-chat";
 import { RoleProvider } from "@/hooks/use-role";
+import { ROLE_PREFERENCE_COOKIE, resolveRoleId } from "@/lib/role-preference";
 import { auth } from "../(auth)/auth";
 
 export default function Layout({ children }: { children: React.ReactNode }) {
@@ -19,11 +20,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         strategy="lazyOnload"
       />
       <DataStreamProvider>
-        <RoleProvider>
-          <Suspense fallback={<div className="flex h-dvh bg-sidebar" />}>
-            <SidebarShell>{children}</SidebarShell>
-          </Suspense>
-        </RoleProvider>
+        <Suspense fallback={<div className="flex h-dvh bg-sidebar" />}>
+          <SidebarShell>{children}</SidebarShell>
+        </Suspense>
       </DataStreamProvider>
     </>
   );
@@ -35,6 +34,11 @@ async function SidebarShell({ children }: { children: React.ReactNode }) {
     redirect("/login");
   }
   const isCollapsed = cookieStore.get("sidebar_state")?.value !== "true";
+  // Render the saved department from the cookie so the server HTML and the
+  // first client render agree (the role is UI scope only, never auth).
+  const initialRoleId = resolveRoleId(
+    cookieStore.get(ROLE_PREFERENCE_COOKIE)?.value
+  );
 
   return (
     <SidebarProvider defaultOpen={!isCollapsed}>
@@ -49,10 +53,12 @@ async function SidebarShell({ children }: { children: React.ReactNode }) {
           }}
         />
         <Suspense fallback={<div className="flex h-dvh" />}>
-          <ActiveChatProvider>
-            <ChatShell />
-            {children}
-          </ActiveChatProvider>
+          <RoleProvider initialRoleId={initialRoleId}>
+            <ActiveChatProvider>
+              <ChatShell />
+              {children}
+            </ActiveChatProvider>
+          </RoleProvider>
         </Suspense>
       </SidebarInset>
     </SidebarProvider>

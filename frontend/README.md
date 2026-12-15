@@ -36,15 +36,11 @@
 
 ## Model Providers
 
-This template uses the [Vercel AI Gateway](https://vercel.com/docs/ai-gateway) to access multiple AI models through a unified interface. Models are configured in `lib/ai/models.ts` with per-model provider routing. Included models: Mistral, Moonshot, DeepSeek, OpenAI, and xAI.
+UniVoice uses Google Gemini directly through the AI SDK. The available chat model is configured in `lib/ai/models.ts`.
 
-### AI Gateway Authentication
+### Gemini API key
 
-**For Vercel deployments**: Authentication is handled automatically via OIDC tokens.
-
-**For non-Vercel deployments**: You need to provide an AI Gateway API key by setting the `AI_GATEWAY_API_KEY` environment variable in your `.env.local` file.
-
-With the [AI SDK](https://ai-sdk.dev/docs/introduction), you can also switch to direct LLM providers like [OpenAI](https://openai.com), [Anthropic](https://anthropic.com), [Cohere](https://cohere.com/), and [many more](https://ai-sdk.dev/providers/ai-sdk-providers) with just a few lines of code.
+Create a key in [Google AI Studio](https://aistudio.google.com/app/apikey), then set `GOOGLE_GENERATIVE_AI_API_KEY` in your local `.env.development.local` file. Keep it server-side and restart the development server after adding it.
 
 ## Deploy Your Own
 

@@ -9,23 +9,23 @@ export default function AuthLayout({
   return (
     <>
       <Toaster position="top-center" />
-      <main className="relative flex min-h-dvh w-full overflow-hidden bg-background text-foreground">
-        <section className="relative z-10 flex min-h-dvh w-full flex-col px-6 py-7 sm:px-10 lg:w-[52%] lg:px-14 xl:px-20">
-          <div className="mx-auto flex w-full max-w-md items-center gap-3 lg:hidden">
-            <div className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-              <AudioLines className="size-5" strokeWidth={2.2} />
-            </div>
-            <div>
-              <div className="text-lg font-semibold tracking-tight">
-                UniVoice
+      <main className="relative grid h-dvh min-h-dvh w-full grid-cols-1 overflow-hidden bg-background text-foreground lg:grid-cols-[52%_48%]">
+        <section className="relative z-10 grid h-full min-h-0 w-full place-items-center overflow-hidden px-6 py-7 sm:px-10 lg:px-14 xl:px-20">
+          <div className="mx-auto w-full max-w-md">
+            <div className="mb-10 flex items-center gap-3 lg:hidden">
+              <div className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
+                <AudioLines className="size-5" strokeWidth={2.2} />
               </div>
-              <div className="text-xs text-muted-foreground">
-                Student outreach workspace
+              <div>
+                <div className="text-lg font-semibold tracking-tight">
+                  UniVoice
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  Student outreach workspace
+                </div>
               </div>
             </div>
-          </div>
 
-          <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-14 lg:mx-0">
             <div className="mb-7 inline-flex w-fit items-center gap-2 rounded-full border border-border/60 bg-card/70 px-3 py-1.5 text-xs font-medium text-muted-foreground shadow-sm">
               <ShieldCheck className="size-3.5 text-primary" />
               Secure account access
@@ -34,7 +34,7 @@ export default function AuthLayout({
           </div>
         </section>
 
-        <aside className="relative hidden min-h-dvh flex-1 overflow-hidden border-l border-border/50 bg-sidebar/50 lg:flex">
+        <aside className="relative hidden h-full min-h-0 overflow-hidden border-l border-border/50 bg-sidebar/50 lg:flex">
           <div
             aria-hidden="true"
             className="absolute -right-24 -top-28 size-[32rem] rounded-full bg-primary/5 blur-3xl"
@@ -44,7 +44,7 @@ export default function AuthLayout({
             className="absolute -bottom-36 -left-24 size-[30rem] rounded-full bg-primary/5 blur-3xl"
           />
 
-          <div className="relative mx-auto flex w-full max-w-2xl flex-col justify-center px-12 py-16 xl:px-20">
+          <div className="relative mx-auto flex h-full w-full max-w-2xl flex-col justify-center overflow-y-auto px-12 py-10 xl:px-20">
             <div className="mb-10 flex items-center gap-3">
               <div className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
                 <AudioLines className="size-5" strokeWidth={2.2} />
@@ -72,7 +72,7 @@ export default function AuthLayout({
               communication easy to follow.
             </p>
 
-            <div className="mt-12 rounded-2xl border border-border/60 bg-card/70 p-5 shadow-[var(--shadow-card)] backdrop-blur-sm xl:p-6">
+            <div className="mt-10 rounded-2xl border border-border/60 bg-card/70 p-5 shadow-[var(--shadow-card)] backdrop-blur-sm xl:p-6">
               <div className="flex items-center gap-3">
                 <div className="flex size-10 items-center justify-center rounded-xl border border-border/60 bg-background text-primary">
                   <AudioLines className="size-5" />
@@ -124,7 +124,7 @@ export default function AuthLayout({
               review.
             </p>
 
-            <p className="mt-10 text-xs text-muted-foreground/70">
+            <p className="mt-8 text-xs text-muted-foreground/70">
               UniVoice · Clear, thoughtful communication for every campus.
             </p>
           </div>

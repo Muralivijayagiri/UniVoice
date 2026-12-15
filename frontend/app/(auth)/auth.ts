@@ -1,8 +1,7 @@
-import { compare } from "bcrypt-ts";
 import NextAuth, { type DefaultSession } from "next-auth";
 import type { DefaultJWT } from "next-auth/jwt";
 import Credentials from "next-auth/providers/credentials";
-import { DUMMY_PASSWORD } from "@/lib/constants";
+import { compareSync } from "bcrypt-ts";
 import { createGuestUser, getUser } from "@/lib/db/queries";
 import { authConfig } from "./auth.config";
 
@@ -58,29 +57,29 @@ export const {
   providers: [
     Credentials({
       async authorize(credentials) {
-        const email = String(credentials.email ?? "");
+        const email = String(credentials.email ?? "").trim().toLowerCase();
         const password = String(credentials.password ?? "");
-        const users = await getUser(email);
-
-        if (users.length === 0) {
-          await compare(password, DUMMY_PASSWORD);
+        if (!email || !password) {
           return null;
         }
 
-        const [user] = users;
-
-        if (!user.password) {
-          await compare(password, DUMMY_PASSWORD);
+        try {
+          const [databaseUser] = await getUser(email);
+          if (
+            !databaseUser?.password ||
+            !compareSync(password, databaseUser.password)
+          ) {
+            return null;
+          }
+          return {
+            id: databaseUser.id,
+            email: databaseUser.email,
+            name: databaseUser.name ?? databaseUser.email,
+            type: "regular",
+          };
+        } catch {
           return null;
         }
-
-        const passwordsMatch = await compare(password, user.password);
-
-        if (!passwordsMatch) {
-          return null;
-        }
-
-        return { ...user, type: "regular" };
       },
       credentials: {
         email: { label: "Email", type: "email" },

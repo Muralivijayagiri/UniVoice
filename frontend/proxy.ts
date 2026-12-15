@@ -39,7 +39,7 @@ export async function proxy(request: NextRequest) {
   });
 
   const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-  const isAuthPage = ["/login", "/register"].includes(pathname);
+  const isAuthPage = pathname === "/login";
   const isGuest = guestRegex.test(token?.email ?? "");
 
   if (!token || isGuest) {
@@ -63,7 +63,6 @@ export const config = {
     "/chat/:id",
     "/api/:path*",
     "/login",
-    "/register",
 
     "/((?!_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt).*)",
   ],

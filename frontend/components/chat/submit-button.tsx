@@ -9,11 +9,14 @@ import { Button } from "../ui/button";
 export function SubmitButton({
   children,
   isSuccessful,
+  isPending: externalPending = false,
 }: {
   children: React.ReactNode;
   isSuccessful: boolean;
+  isPending?: boolean;
 }) {
-  const { pending } = useFormStatus();
+  const { pending: formPending } = useFormStatus();
+  const pending = formPending || externalPending;
 
   return (
     <Button

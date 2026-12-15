@@ -100,12 +100,12 @@ export const financeColumns: ColumnDef<
         {String(getValue() ?? "—")}
       </span>
     ),
-    header: "MGIT Roll Number",
+    header: "Roll Number",
     id: "roll_number",
   },
   // 3. Branch — branch_name
   {
-    accessorFn: (row) => row.branch_name ?? row.branch_id ?? "—",
+    accessorFn: (row) => row.branch_id ?? "—",
     cell: ({ getValue }) => (
       <span className="text-foreground/90">{String(getValue())}</span>
     ),
@@ -123,7 +123,7 @@ export const financeColumns: ColumnDef<
         </span>
       );
     },
-    header: "Current Semester",
+    header: "Semester",
     id: "current_semester",
   },
   // 5. Section — section

@@ -5,9 +5,16 @@ import {
   type ReactNode,
   useCallback,
   useContext,
-  useEffect,
+  useMemo,
   useState,
 } from "react";
+import {
+  isRoleId,
+  ROLE_PREFERENCE_COOKIE,
+  ROLE_PREFERENCE_MAX_AGE_SECONDS,
+  ROLE_PREFERENCE_STORAGE_KEY,
+  resolveRole,
+} from "@/lib/role-preference";
 import {
   DEFAULT_ROLE,
   type RoleId,
@@ -24,59 +31,62 @@ type RoleContextValue = {
 
 const RoleContext = createContext<RoleContextValue | null>(null);
 
-const STORAGE_KEY = "univoice_active_department_role";
+function persistRoleId(roleId: RoleId) {
+  try {
+    localStorage.setItem(ROLE_PREFERENCE_STORAGE_KEY, roleId);
+  } catch {
+    // Ignore localStorage access restrictions in private/incognito mode.
+  }
 
-export function RoleProvider({ children }: { children: ReactNode }) {
-  const [selectedRole, setSelectedRoleState] =
-    useState<UniversityRole>(DEFAULT_ROLE);
+  try {
+    const secure = window.location.protocol === "https:" ? "; secure" : "";
+    // biome-ignore lint/suspicious/noDocumentCookie: the layout reads this cookie server-side for hydration
+    document.cookie = `${ROLE_PREFERENCE_COOKIE}=${roleId}; path=/; max-age=${ROLE_PREFERENCE_MAX_AGE_SECONDS}; samesite=lax${secure}`;
+  } catch {
+    // Ignore cookie restrictions; the in-memory state still works.
+  }
+}
 
-  useEffect(() => {
-    try {
-      const savedRoleId = localStorage.getItem(STORAGE_KEY) as RoleId | null;
-      if (savedRoleId) {
-        const matchingRole = UNIVERSITY_ROLES.find((r) => r.id === savedRoleId);
-        if (matchingRole) {
-          setSelectedRoleState(matchingRole);
-        }
-      }
-    } catch {
-      // Ignore localStorage access restrictions in SSR/incognito
-    }
-  }, []);
+export function RoleProvider({
+  children,
+  initialRoleId = DEFAULT_ROLE.id,
+}: {
+  children: ReactNode;
+  initialRoleId?: RoleId;
+}) {
+  // The server renders this role from the preference cookie, so the first
+  // client render agrees with the server HTML and no hydration mismatch occurs.
+  const [selectedRole, setSelectedRoleState] = useState<UniversityRole>(() =>
+    resolveRole(initialRoleId)
+  );
 
   const setSelectedRole = useCallback((role: UniversityRole) => {
     setSelectedRoleState(role);
-    try {
-      localStorage.setItem(STORAGE_KEY, role.id);
-    } catch {
-      // Ignore
-    }
+    persistRoleId(role.id);
   }, []);
 
   const setRoleById = useCallback((id: RoleId) => {
-    const matchingRole = UNIVERSITY_ROLES.find((r) => r.id === id);
+    if (!isRoleId(id)) {
+      return;
+    }
+    const matchingRole = UNIVERSITY_ROLES.find((role) => role.id === id);
     if (matchingRole) {
       setSelectedRoleState(matchingRole);
-      try {
-        localStorage.setItem(STORAGE_KEY, matchingRole.id);
-      } catch {
-        // Ignore
-      }
+      persistRoleId(matchingRole.id);
     }
   }, []);
 
-  return (
-    <RoleContext.Provider
-      value={{
-        roles: UNIVERSITY_ROLES,
-        selectedRole,
-        setRoleById,
-        setSelectedRole,
-      }}
-    >
-      {children}
-    </RoleContext.Provider>
+  const value = useMemo(
+    () => ({
+      roles: UNIVERSITY_ROLES,
+      selectedRole,
+      setRoleById,
+      setSelectedRole,
+    }),
+    [selectedRole, setRoleById, setSelectedRole]
   );
+
+  return <RoleContext.Provider value={value}>{children}</RoleContext.Provider>;
 }
 
 export function useRole() {

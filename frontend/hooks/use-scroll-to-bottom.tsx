@@ -76,14 +76,31 @@ export function useScrollToBottom() {
       }
     };
 
-    const mutationObserver = new MutationObserver(scrollIfNeeded);
+    const isStableCampaignContent = (target: Node) => {
+      const element =
+        target instanceof Element ? target : target.parentElement;
+      return Boolean(
+        element?.closest('[data-no-chat-autoscroll="true"]') ||
+          element?.querySelector('[data-no-chat-autoscroll="true"]')
+      );
+    };
+
+    const mutationObserver = new MutationObserver((mutations) => {
+      if (mutations.some(({ target }) => !isStableCampaignContent(target))) {
+        scrollIfNeeded();
+      }
+    });
     mutationObserver.observe(container, {
       characterData: true,
       childList: true,
       subtree: true,
     });
 
-    const resizeObserver = new ResizeObserver(scrollIfNeeded);
+    const resizeObserver = new ResizeObserver((entries) => {
+      if (entries.some(({ target }) => !isStableCampaignContent(target))) {
+        scrollIfNeeded();
+      }
+    });
     resizeObserver.observe(container);
 
     for (const child of container.children) {

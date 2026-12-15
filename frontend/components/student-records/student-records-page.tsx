@@ -4,9 +4,7 @@ import type { ColumnDef, RowSelectionState } from "@tanstack/react-table";
 import { AlertCircle, PanelLeftIcon, RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
 import { RoleSelector } from "@/components/chat/role-selector";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useSidebar } from "@/components/ui/sidebar";
 import { useActiveChat } from "@/hooks/use-active-chat";
@@ -375,10 +373,6 @@ export function StudentRecordsPage() {
     setInput(draft);
     setRowSelection({});
 
-    toast.success(
-      `Prepared campaign draft for ${selectedRecords.length} student${selectedRecords.length === 1 ? "" : "s"}.`
-    );
-
     router.push("/");
   }, [selectedRecords, filters, selectedRole, setInput, router]);
 
@@ -410,25 +404,6 @@ export function StudentRecordsPage() {
       {/* Main Content Area */}
       <main className="flex-1 overflow-y-auto px-4 py-6 sm:px-8 md:rounded-tl-[12px] md:border-t md:border-l md:border-border/40 bg-background">
         <div className="mx-auto max-w-5xl space-y-5">
-          {/* Page Heading */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-border/40">
-            <div>
-              <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-                Student Records
-              </h1>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Browse, filter, and select student records.
-              </p>
-            </div>
-
-            <Badge
-              className="border-border/60 bg-muted/40 text-foreground font-normal px-2.5 py-1 text-xs w-fit"
-              variant="outline"
-            >
-              Department: {selectedRole.name}
-            </Badge>
-          </div>
-
           {/* Database Error Banner */}
           {queryError !== null && (
             <div className="flex items-center justify-between rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-600 dark:text-rose-400">
@@ -508,7 +483,7 @@ export function StudentRecordsPage() {
             rowSelection={rowSelection}
           />
 
-          {/* Footer Pagination & Call Students handoff button */}
+          {/* Table footer pagination */}
           <StudentTablePagination
             canNextPage={pageIndex < totalPages - 1}
             canPreviousPage={pageIndex > 0}

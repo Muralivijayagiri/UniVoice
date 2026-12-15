@@ -1,11 +1,11 @@
-export const DEFAULT_CHAT_MODEL = "moonshotai/kimi-k2.5";
+export const GEMINI_MODEL_ID = "google/gemini-3.5-flash-lite";
+export const DEFAULT_CHAT_MODEL = GEMINI_MODEL_ID;
 
 export const titleModel = {
-  description: "Fast model for title generation",
-  gatewayOrder: ["fireworks", "bedrock"],
-  id: "moonshotai/kimi-k2.5",
-  name: "Kimi K2.5",
-  provider: "moonshotai",
+  description: "Fast Gemini model for chat and title generation",
+  id: GEMINI_MODEL_ID,
+  name: "Gemini 3.5 Flash-Lite",
+  provider: "google",
 };
 
 export type ModelCapabilities = {
@@ -25,41 +25,10 @@ export type ChatModel = {
 
 export const chatModels: ChatModel[] = [
   {
-    description: "Fast and capable model with tool use",
-    gatewayOrder: ["bedrock", "deepinfra"],
-    id: "deepseek/deepseek-v3.2",
-    name: "DeepSeek V3.2",
-    provider: "deepseek",
-  },
-  {
-    description: "Moonshot AI flagship model",
-    gatewayOrder: ["fireworks", "bedrock"],
-    id: "moonshotai/kimi-k2.5",
-    name: "Kimi K2.5",
-    provider: "moonshotai",
-  },
-  {
-    description: "Compact reasoning model",
-    gatewayOrder: ["groq", "bedrock"],
-    id: "openai/gpt-oss-20b",
-    name: "GPT OSS 20B",
-    provider: "openai",
-    reasoningEffort: "low",
-  },
-  {
-    description: "Open-source 120B parameter model",
-    gatewayOrder: ["fireworks", "bedrock"],
-    id: "openai/gpt-oss-120b",
-    name: "GPT OSS 120B",
-    provider: "openai",
-    reasoningEffort: "low",
-  },
-  {
-    description: "Non-reasoning model with tool use",
-    gatewayOrder: ["xai"],
-    id: "spacexai/grok-4.20-non-reasoning",
-    name: "Grok 4.20 Non-Reasoning",
-    provider: "xai",
+    description: "Fast UniVoice AI assistant powered by Google Gemini",
+    id: GEMINI_MODEL_ID,
+    name: "Gemini 3.5 Flash-Lite",
+    provider: "google",
   },
 ];
 
@@ -68,6 +37,10 @@ export async function getCapabilities(): Promise<
 > {
   const results = await Promise.all(
     chatModels.map(async (model) => {
+      if (model.provider === "google") {
+        return [model.id, { reasoning: true, tools: true, vision: true }];
+      }
+
       try {
         const res = await fetch(
           `https://ai-gateway.vercel.sh/v1/models/${model.id}/endpoints`,
@@ -203,6 +176,10 @@ export async function getModelAvailability(
   const model = chatModels.find((item) => item.id === modelId);
 
   if (!model) {
+    return "unknown";
+  }
+
+  if (model.provider === "google") {
     return "unknown";
   }
 

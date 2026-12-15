@@ -2,6 +2,7 @@
 import type { UseChatHelpers } from "@ai-sdk/react";
 import { useCallback } from "react";
 import type { CampaignPreviewData } from "@/lib/campaign";
+import type { DemoCampaignResults } from "@/lib/campaign-demo-results";
 import type { Vote } from "@/lib/db/schema";
 import type { ChatMessage } from "@/lib/types";
 import { cn, sanitizeText } from "@/lib/utils";
@@ -18,7 +19,7 @@ import {
   CampaignLoadingBar,
   type CampaignLoadingStep,
 } from "./campaign-loading-bar";
-import { CampaignPreviewCard } from "./campaign-preview-card";
+import { CampaignDemoWorkflow } from "./campaign-demo-workflow";
 import { useDataStream } from "./data-stream-provider";
 import { DocumentToolResult } from "./document";
 import { DocumentPreview } from "./document-preview";
@@ -98,6 +99,7 @@ const PurePreviewMessage = ({
   isReadonly,
   requiresScrollPadding: _requiresScrollPadding,
   onEdit,
+  onDemoResultsReady,
 }: {
   addToolApprovalResponse: UseChatHelpers<ChatMessage>["addToolApprovalResponse"];
   chatId: string;
@@ -109,6 +111,7 @@ const PurePreviewMessage = ({
   isReadonly: boolean;
   requiresScrollPadding: boolean;
   onEdit?: (message: ChatMessage) => void;
+  onDemoResultsReady?: (results: DemoCampaignResults) => void;
 }) => {
   const attachmentsFromMessage = message.parts.filter(
     (part) => part.type === "file"
@@ -198,9 +201,10 @@ const PurePreviewMessage = ({
       const { toolCallId, output } = part;
       return (
         <div className="w-full max-w-2xl" key={toolCallId ?? key}>
-          <CampaignPreviewCard
+          <CampaignDemoWorkflow
             campaign={output as CampaignPreviewData}
             isReadonly={isReadonly}
+            onDemoResultsReady={onDemoResultsReady}
           />
         </div>
       );
@@ -221,7 +225,11 @@ const PurePreviewMessage = ({
       };
       return (
         <div className="w-full max-w-2xl" key={key}>
-          <CampaignPreviewCard campaign={campaign} isReadonly={isReadonly} />
+          <CampaignDemoWorkflow
+            campaign={campaign}
+            isReadonly={isReadonly}
+            onDemoResultsReady={onDemoResultsReady}
+          />
         </div>
       );
     }

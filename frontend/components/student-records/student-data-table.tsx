@@ -171,22 +171,27 @@ function HeaderSelectCheckbox<TData extends Record<string, unknown>>({
 }: {
   table: TanStackTable<StudentTableFeatures, TData>;
 }) {
-  const handleCheckedChange = useCallback(
-    (value: boolean) => {
-      tableInstance.toggleAllPageRowsSelected(!!value);
-    },
-    [tableInstance]
-  );
-
   return (
-    <Subscribe source={tableInstance.atoms.rowSelection}>
-      {() => (
+    <Subscribe
+      selector={(selection) => selection}
+      source={tableInstance.atoms.rowSelection}
+    >
+      {(selection) => (
         <HeaderCheckbox
           checked={
             tableInstance.getIsAllPageRowsSelected() ||
             (tableInstance.getIsSomePageRowsSelected() && "indeterminate")
           }
-          onCheckedChange={handleCheckedChange}
+          onCheckedChange={() => {
+            const hasSelectedRows = Object.values(selection ?? {}).some(
+              Boolean
+            );
+            if (hasSelectedRows) {
+              tableInstance.toggleAllRowsSelected(false);
+            } else {
+              tableInstance.toggleAllPageRowsSelected(true);
+            }
+          }}
         />
       )}
     </Subscribe>
@@ -344,13 +349,13 @@ export function StudentDataTable<
   return (
     <div
       className={cn(
-        "rounded-xl border border-border/40 bg-card overflow-hidden shadow-2xs",
+        "max-h-[60vh] overscroll-contain overflow-auto rounded-xl border border-border/40 bg-card shadow-2xs",
         className
       )}
       data-testid="student-data-table"
     >
       <Table>
-        <TableHeader className="bg-muted/20">
+        <TableHeader className="sticky top-0 z-20 bg-muted shadow-[0_1px_0_hsl(var(--border)/0.4)]">
           {table.getHeaderGroups().map((headerGroup) => (
             <TableRow
               className="border-b border-border/40 hover:bg-transparent"

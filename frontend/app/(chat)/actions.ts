@@ -3,7 +3,6 @@
 import { generateText, type UIMessage } from "ai";
 import { cookies } from "next/headers";
 import { auth } from "@/app/(auth)/auth";
-import { titleModel } from "@/lib/ai/models";
 import { titlePrompt } from "@/lib/ai/prompts";
 import { getTitleModel } from "@/lib/ai/providers";
 import {
@@ -30,7 +29,9 @@ export async function generateTitleFromUserMessage({
     model: getTitleModel(),
     prompt: getTextFromMessage(message),
     providerOptions: {
-      gateway: { order: titleModel.gatewayOrder },
+      google: {
+        thinkingConfig: { thinkingLevel: "minimal" },
+      },
     },
   });
   return text

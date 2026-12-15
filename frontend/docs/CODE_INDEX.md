@@ -11,7 +11,7 @@
 ## 2. Roles & Governance Domain
 
 - `frontend/lib/roles.ts`: Central definitions, labels, badges, and icon associations for the 5 university roles.
-- `frontend/hooks/use-role.tsx`: React context and `localStorage` provider managing active department role.
+- `frontend/hooks/use-role.tsx`: React context managing the active department role. Seeded from the `univoice_active_department_role` cookie (read server-side in `app/(chat)/layout.tsx`) and mirrored to `localStorage` so SSR and hydration agree.
 - `frontend/components/chat/role-selector.tsx`: Header dropdown allowing users to switch active department context.
 
 ## 3. Student Records & Registries (TanStack Table v9)

@@ -176,7 +176,7 @@ Existing route handlers live under `app/(chat)/api/`:
 | Concern | Mechanism | Files |
 |---|---|---|
 | Server data / cache | SWR `2.4.2` | `hooks/use-active-chat.tsx`, `hooks/use-chat-visibility.ts`, `hooks/use-artifact.ts`, `components/chat/sidebar-history.tsx`, `components/chat/artifact.tsx` |
-| Active role | React Context + `localStorage` key `univoice_active_department_role` | `hooks/use-role.tsx` |
+| Active role | React Context seeded from the `univoice_active_department_role` cookie (server-read for SSR) and mirrored to `localStorage` | `hooks/use-role.tsx` |
 | Active chat | React Context wrapping AI SDK `useChat` + SWR | `hooks/use-active-chat.tsx` |
 | Chat data parts | React Context | `components/chat/data-stream-provider.tsx` |
 | Sidebar | React Context | `components/ui/sidebar.tsx` |

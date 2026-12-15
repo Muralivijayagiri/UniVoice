@@ -341,21 +341,11 @@ function PureMultimodalInput({
             );
           }
           finishWithPreview(result.campaign.preview);
-        } catch (error) {
-          toast.error("Campaign remains a local preview", {
-            description:
-              error instanceof Error
-                ? error.message
-                : "Configure campaign persistence and staff access to save it.",
-          });
+        } catch {
           finishWithPreview(fallbackCampaign);
         }
       };
-      prepareCampaign().catch((error: unknown) => {
-        toast.error("Campaign preview failed", {
-          description:
-            error instanceof Error ? error.message : "Try again later.",
-        });
+      prepareCampaign().catch(() => {
         finishWithPreview(fallbackCampaign);
       });
     },

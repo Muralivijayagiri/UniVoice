@@ -49,6 +49,7 @@ export function ChatShell() {
     setCurrentModelId,
     showCreditCardAlert,
     setShowCreditCardAlert,
+    setDemoCampaignResults,
   } = useActiveChat();
 
   const [editingMessage, setEditingMessage] = useState<ChatMessage | null>(
@@ -144,6 +145,7 @@ export function ChatShell() {
                 isReadonly={isReadonly}
                 messages={messages}
                 onEditMessage={handleEditMessage}
+                onDemoResultsReady={setDemoCampaignResults}
                 regenerate={regenerate}
                 selectedModelId={currentModelId}
                 setMessages={setMessages}

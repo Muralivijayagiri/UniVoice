@@ -1,21 +1,19 @@
-import Form from "next/form";
+import type { FormEventHandler } from "react";
 
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 
 export function AuthForm({
-  action,
+  onSubmit,
   children,
   defaultEmail = "",
 }: {
-  action: NonNullable<
-    string | ((formData: FormData) => void | Promise<void>) | undefined
-  >;
+  onSubmit: FormEventHandler<HTMLFormElement>;
   children: React.ReactNode;
   defaultEmail?: string;
 }) {
   return (
-    <Form action={action} className="flex flex-col gap-4">
+      <form onSubmit={onSubmit} className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
         <Label className="font-normal text-muted-foreground" htmlFor="email">
           Email
@@ -48,6 +46,6 @@ export function AuthForm({
       </div>
 
       {children}
-    </Form>
+      </form>
   );
 }

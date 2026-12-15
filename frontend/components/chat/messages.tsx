@@ -3,6 +3,7 @@ import { ArrowDownIcon } from "lucide-react";
 import { useCallback, useEffect, useRef } from "react";
 import { useMessages } from "@/hooks/use-messages";
 import type { Vote } from "@/lib/db/schema";
+import type { DemoCampaignResults } from "@/lib/campaign-demo-results";
 import type { ChatMessage } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useDataStream } from "./data-stream-provider";
@@ -21,6 +22,7 @@ type MessagesProps = {
   isLoading?: boolean;
   selectedModelId: string;
   onEditMessage?: (message: ChatMessage) => void;
+  onDemoResultsReady?: (results: DemoCampaignResults) => void;
 };
 
 function PureMessages({
@@ -36,6 +38,7 @@ function PureMessages({
   isLoading: _isLoading,
   selectedModelId: _selectedModelId,
   onEditMessage,
+  onDemoResultsReady,
 }: MessagesProps) {
   const {
     containerRef: messagesContainerRef,
@@ -84,6 +87,7 @@ function PureMessages({
               key={message.id}
               message={message}
               onEdit={onEditMessage}
+              onDemoResultsReady={onDemoResultsReady}
               regenerate={regenerate}
               requiresScrollPadding={
                 hasSentMessage && index === messages.length - 1

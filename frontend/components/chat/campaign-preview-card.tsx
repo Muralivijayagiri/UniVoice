@@ -2,14 +2,12 @@
 
 import {
   CheckCircle2,
-  Clock,
   Phone,
   PhoneCall,
   RotateCw,
   XCircle,
 } from "lucide-react";
 import { memo, useCallback, useState } from "react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import type { CampaignPreviewData, CampaignStudent } from "@/lib/campaign";
 import { cn } from "@/lib/utils";
@@ -19,6 +17,7 @@ type CampaignPreviewCardProps = {
   isReadonly?: boolean;
   onApprove?: (campaignId: string) => Promise<void> | void;
   onCancel?: (campaignId: string) => void;
+  demoProgress?: boolean;
 };
 
 type ActionState = "idle" | "loading" | "success" | "error";
@@ -120,7 +119,7 @@ const StudentTableRow = memo(function PureStudentTableRow({
               col.align === "right" ? "text-right" : "text-left",
               isId && "font-mono text-muted-foreground",
               isMoney &&
-                "font-mono font-semibold text-amber-600 dark:text-[#D4AF37]",
+                "font-mono font-semibold text-foreground",
               isAttendance &&
                 (isShortage
                   ? "font-mono font-semibold text-rose-600 dark:text-rose-400"
@@ -137,7 +136,7 @@ const StudentTableRow = memo(function PureStudentTableRow({
           >
             {isPhone ? (
               <span className="inline-flex items-center gap-1.5 font-mono text-muted-foreground">
-                <Phone className="size-3 text-muted-foreground/50 group-hover:text-amber-600 dark:group-hover:text-[#D4AF37] transition-colors" />
+                <Phone className="size-3 text-muted-foreground/50 transition-colors group-hover:text-foreground" />
                 {raw}
               </span>
             ) : (
@@ -155,6 +154,7 @@ function PureCampaignPreviewCard({
   isReadonly = false,
   onApprove,
   onCancel,
+  demoProgress = false,
 }: CampaignPreviewCardProps) {
   const [status, setStatus] = useState<CampaignPreviewData["status"]>(
     campaign.status
@@ -167,7 +167,7 @@ function PureCampaignPreviewCard({
 
   const handleApprove = useCallback(async () => {
     if (
-      actionsAreReadonly ||
+      (actionsAreReadonly && !demoProgress) ||
       actionState === "loading" ||
       status === "approved"
     ) {
@@ -175,6 +175,13 @@ function PureCampaignPreviewCard({
     }
 
     setActionState("loading");
+
+    if (demoProgress) {
+      await onApprove?.(campaign.id);
+      setStatus("approved");
+      setActionState("success");
+      return;
+    }
 
     try {
       if (onApprove) {
@@ -198,33 +205,29 @@ function PureCampaignPreviewCard({
 
       setStatus("approved");
       setActionState("success");
-      toast.success("Campaign approved and queued", {
-        description: `${campaign.targetCount} verified recipient${campaign.targetCount === 1 ? "" : "s"} added to the durable dispatch queue.`,
-      });
-    } catch (error) {
+    } catch {
       setActionState("error");
-      toast.error("Campaign approval failed", {
-        description:
-          error instanceof Error ? error.message : "Try again later.",
-      });
     }
   }, [
     actionsAreReadonly,
     actionState,
     campaign.id,
     campaign.targetCount,
+    demoProgress,
     onApprove,
     status,
   ]);
 
   const handleCancelClick = useCallback(async () => {
-    if (actionsAreReadonly || actionState === "loading") {
+    if ((actionsAreReadonly && !demoProgress) || actionState === "loading") {
       return;
     }
 
     setActionState("loading");
     try {
-      if (onCancel) {
+      if (demoProgress) {
+        // Demo previews are local-only and never call the campaign API.
+      } else if (onCancel) {
         onCancel(campaign.id);
       } else {
         const response = await fetch(
@@ -244,18 +247,10 @@ function PureCampaignPreviewCard({
       }
       setStatus("cancelled");
       setActionState("idle");
-      toast("Campaign cancelled", {
-        description:
-          "The review draft and its pending queue entries were cancelled.",
-      });
-    } catch (error) {
+    } catch {
       setActionState("error");
-      toast.error("Campaign cancellation failed", {
-        description:
-          error instanceof Error ? error.message : "Try again later.",
-      });
     }
-  }, [actionState, actionsAreReadonly, campaign.id, onCancel]);
+  }, [actionState, actionsAreReadonly, campaign.id, demoProgress, onCancel]);
 
   const isPending = status === "pending_review";
   const isApproved = status === "approved" || actionState === "success";
@@ -272,8 +267,8 @@ function PureCampaignPreviewCard({
             : "A durable dispatch job was queued. Provider status and call outcome are tracked separately.";
 
   const columns = getTableColumns(campaign.typeKey);
-
   return (
+    <>
     <div
       className={cn(
         "group relative w-full overflow-hidden rounded-2xl border border-border/60 bg-card p-4 shadow-[var(--shadow-card)] transition-all duration-200 sm:p-5",
@@ -294,12 +289,6 @@ function PureCampaignPreviewCard({
         </div>
 
         {/* Status Pill */}
-        {isPending ? (
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-medium text-amber-600 dark:text-amber-400">
-            <Clock className="size-3 animate-pulse" />
-            Pending Review
-          </span>
-        ) : null}
         {isApproved ? (
           <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
             <CheckCircle2 className="size-3" />
@@ -316,10 +305,10 @@ function PureCampaignPreviewCard({
 
       {/* Student Table */}
       <div className="mt-3.5 overflow-hidden rounded-lg border border-border/40">
-        <div className="overflow-x-auto">
+        <div className="max-h-[360px] overflow-x-auto overflow-y-auto overscroll-contain">
           <table className="w-full min-w-[480px] text-left text-xs border-collapse">
             <thead>
-              <tr className="border-b border-border/40 bg-muted/40 text-muted-foreground">
+              <tr className="sticky top-0 z-10 border-b border-border/40 bg-muted text-muted-foreground shadow-[0_1px_0_hsl(var(--border))]">
                 {columns.map((col) => (
                   <th
                     className={cn(
@@ -371,7 +360,7 @@ function PureCampaignPreviewCard({
       ) : null}
 
       {/* Footer: Disclaimer + Actions */}
-      {actionsAreReadonly ? (
+      {actionsAreReadonly && !demoProgress ? (
         !isReadonly && (
           <div className="mt-3 border-t border-border/30 pt-3 text-[10px] text-muted-foreground">
             This is a local preview. Configure PostgreSQL and authorized staff
@@ -398,7 +387,7 @@ function PureCampaignPreviewCard({
                 </Button>
 
                 <Button
-                  className="h-7.5 gap-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 dark:bg-[#D4AF37] dark:hover:bg-[#c7a330] text-black font-medium px-3.5 text-[11px] shadow-xs cursor-pointer disabled:opacity-60"
+                  className="h-7.5 gap-1.5 rounded-lg bg-foreground px-3.5 text-[11px] font-medium text-background shadow-xs transition-colors hover:bg-foreground/90 cursor-pointer disabled:opacity-60"
                   data-testid="approve-campaign-button"
                   disabled={actionState === "loading"}
                   onClick={handleApprove}
@@ -422,6 +411,7 @@ function PureCampaignPreviewCard({
         </div>
       )}
     </div>
+    </>
   );
 }
 
